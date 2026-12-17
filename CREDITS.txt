@@ -1,0 +1,33 @@
+爛咗我賠！ · There Goes My Deposit!
+
+Engine
+Godot Engine 4.8 • https://godotengine.org/
+Licence, credits and third-party notices • GODOT.txt
+
+Fallback gzip reader for browsers without DecompressionStream
+pako 1.0.11 • https://github.com/nodeca/pako/tree/1.0.11
+Licence and copyright • PAKO.txt
+
+Typeface
+Noto Sans HK, subset for this game • SIL Open Font License 1.1
+https://fonts.google.com/noto/specimen/Noto+Sans+HK
+Licence and copyright • FONT.txt
+
+Materials and sky lighting
+Poly Haven • https://polyhaven.com/license
+American Walnut Veneer — Jenelle van Heerden
+https://polyhaven.com/a/american_walnut_veneer
+Marble 01 — Rob Tuytel
+https://polyhaven.com/a/marble_01
+Wool Boucle — colormass, Rico Cilliers
+https://polyhaven.com/a/wool_boucle
+Herringbone Parquet — Jenelle van Heerden, Sergej Majboroda
+https://polyhaven.com/a/herringbone_parquet
+White Plaster 02 — Rob Tuytel
+https://polyhaven.com/a/white_plaster_02
+Poly Wool Herringbone — colormass, Rico Cilliers
+https://polyhaven.com/a/poly_wool_herringbone
+Shanghai Riverside — Alex Radosnov
+https://polyhaven.com/a/shanghai_riverside
+Shanghai Bund — Greg Zaal
+https://polyhaven.com/a/shanghai_bund

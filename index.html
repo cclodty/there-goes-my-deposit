@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#082d26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>爛咗我賠！ · There Goes My Deposit!</title>
+<meta name="description" content="15 秒內，打爛幾多錢？十四個場地，手機、電腦都玩得。">
+<meta property="og:title" content="爛咗我賠！ · There Goes My Deposit!">
+<meta property="og:description" content="15 秒內，打爛幾多錢？挑戰最高帳單，或者慢慢拆晒成間舖。">
+<meta property="og:image" content="https://cclodty.github.io/there-goes-my-deposit/cover.png">
+<link rel="icon" href="./index.icon.png">
+<link rel="apple-touch-icon" href="./index.apple-touch-icon.png">
+<style>
+* {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root {background:#06231f;color:#fff4d3;color-scheme:dark;font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif}
+html,body {width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body {position:fixed;inset:0;display:grid;place-items:center;min-height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main {position:absolute;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);overflow:hidden}
+canvas {display:block;width:100%;height:100%;outline:none;border:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#load {position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,#194b3e,#062a23 64%,#06231e);transition:opacity .18s ease-out;z-index:1}
+#load.ready {opacity:0;pointer-events:none}
+article {width:min(78vw,345px);padding-block:4px;text-align:center}
+img {width:clamp(60px,21vmin,105px);margin:auto;filter:drop-shadow(0 7px 9px #001e1845)}
+h1 {font-size:clamp(27px,7vmin,36px);font-weight:900;letter-spacing:.065em;line-height:1.3;margin:1.3vh 0 2.8vh;color:#ffe3a3}
+p {margin:12px 0 0;font-size:14px;line-height:1.6;letter-spacing:.04em;color:#dbebd8}
+#detail {font-size:13px;line-height:1.6;color:#cedbc8}
+.track {height:7px;background:#386456;border-radius:2em;overflow:hidden}
+#meter {height:100%;background:#ffbd38;width:100%;transform:scaleX(.02);transform-origin:left;transition:transform .18s}
+[hidden] {display:none!important}
+#reload {color:#102e27;background:#ffc943;border:none;padding:13px 32px;border-radius:9px;font-weight:800;font-size:16px;cursor:pointer}
+#busy {position:absolute;inset:0;display:grid;place-items:center;background:#061e1baa;z-index:2;touch-action:none}
+#busy article {width:min(85vw,326px);padding:23px 18px 20px;border-radius:17px;background:#0a322c;box-shadow:0 9px 44px #021e1b66;border:1px solid #b59455}
+#busy b {font-size:20px;letter-spacing:.08em}
+#busy i {display:block;height:100%;width:45%;background:#ffce4d;animation:cross 1.2s ease-in-out infinite alternate;will-change:transform}
+#busy .track {margin-top:17px;height:5px}
+#busy p {color:#dae9d4;font-size:14px}
+#busy small {color:#ffc345;display:block;margin-bottom:7px;letter-spacing:.1em;font-size:12px}
+@keyframes cross { from {transform:translateX(-20%)} to {transform:translateX(145%)} }
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="game" tabindex="0" aria-label="爛咗我賠！遊戲畫面"></canvas>
+<div id="load" role="status">
+<article>
+<img src="index.icon.png" alt="">
+<h1>爛咗我賠！</h1>
+<div class="track"><div id="meter"></div></div>
+<p id="label" aria-live="polite">準備入場…</p>
+<p id="detail"></p>
+<button id="reload" type="button" hidden>再試一次</button>
+<noscript>請開啟 JavaScript，再重新載入遊戲。</noscript>
+</article></div>
+<div id="busy" role="status" hidden>
+<article>
+<small>爛咗我賠！</small>
+<b>佈置緊場地，請等等</b>
+<div class="track"><i></i></div>
+<p id="first">首次入場要耐少少<br>15 秒挑戰由第一次出手先開鐘</p>
+</article>
+</div>
+</main>
+<script src="index.js"></script>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('game'),screen=canvas.parentElement,load=$('load');
+const options=new URLSearchParams(location.search);
+const preset=options.get('touch');
+// WebKit can keep rendering to the correct WebGL surface while showing an
+// empty layer after rotation. Keep Godot as the only input surface. The
+// second canvas is created on a size change, never on initial load.
+const applePort=/AppleWebKit/i.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//i.test(navigator.userAgent);
+window.pocketCompatible=options.get('compat')==='1'||(options.get('compat')!=='0'&&applePort);
+let readyToRelay=false;
+let relay=null;
+function relayFrame(){
+ if(!relay||relay.width!==canvas.width||relay.height!==canvas.height)return;
+ relay.getContext('2d').drawImage(canvas,0,0);
+}
+function attachRelay(){
+ if(!relay){
+  relay=document.createElement('canvas');
+  relay.setAttribute('aria-hidden','true');
+  relay.style.cssText='pointer-events:none;position:absolute;inset:0;z-index:0';
+  canvas.after(relay);
+ }
+ relay.width=canvas.width;relay.height=canvas.height;
+ window.pocketPresent=relayFrame;
+}
+window.pocketControls = preset==='1'||(preset!=='0'&&(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0&&window.innerWidth<1100));
+const config={"args":[],"canvasResizePolicy":1,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7299748,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+config.canvas=canvas;
+config.canvasResizePolicy=0;
+config.focusCanvas=true;
+config.args=[];
+const venue=Number(options.get('room'));
+if(Number.isInteger(venue)&&venue>=1&&venue<=14) config.args=['--','--venue='+venue];
+if(options.get('mode')==='free') {
+ if(!config.args.length) config.args.push('--');
+ config.args.push('--free');
+}
+let stopped=false;
+function fail(why,error) {
+ if(stopped) return;
+ stopped=true;
+ $('busy').hidden=true;
+ load.hidden=false;
+ load.classList.remove('ready');
+ document.querySelector('.track').hidden=true;
+ $('label').textContent=why;
+ $('detail').textContent='請用較新的瀏覽器開啟遊戲。';
+ $('reload').hidden=false;
+ if(error) console.error(error);
+}
+$('reload').addEventListener('click',()=>location.reload());
+if(location.protocol==='file:'){
+ fail('請用網頁連結開啟');
+ $('detail').textContent='本機試玩請使用遊戲資料夾的雙擊入口。';
+ return;
+}
+if(!(window.AudioContext||window.webkitAudioContext))$('detail').textContent='這個瀏覽器未支援遊戲音效。';
+if(!window.Engine){fail('未能載入遊戲，請檢查連線。');return}
+const missing=Engine.getMissingFeatures({threads:false});
+if(missing.length){fail('裝置欠缺 '+missing.join('、'));return}
+function resize() {
+ const r=screen.getBoundingClientRect();
+ const w=Math.floor(r.width),h=Math.floor(r.height);
+ if(w<1||h<1) return;
+ const cap=window.pocketControls ? 1350000 : 2800000;
+ const ratio=Math.min(devicePixelRatio||1,window.pocketControls?2:1.75,Math.sqrt(cap/(w*h)));
+ const x=Math.max(1,Math.round(w*ratio)),y=Math.max(1,Math.round(h*ratio));
+ if(canvas.width!==x||canvas.height!==y){
+   if(window.pocketInterrupt){window.pocketAborted=true;window.pocketInterrupt('resize')}
+   canvas.width=x;canvas.height=y;
+   if(readyToRelay&&window.pocketCompatible)attachRelay();
+ }
+}
+resize();
+if('ResizeObserver' in window)new ResizeObserver(resize).observe(screen);
+window.addEventListener('resize',resize);
+window.visualViewport?.addEventListener('resize',resize);
+let stamp=0;
+// Godot Web forwards touchcancel as an ordinary touch-up. Keep every 
+// confirmation inert until the next deliberate press, including in the lobby.
+window.pocketAborted=false;
+window.addEventListener('keydown',()=>{window.pocketAborted=false},{capture:true});
+window.pocketInput={age:()=>Math.max(0,performance.now()-stamp)};
+const interrupt=action=>{
+ window.pocketAborted=true;
+ if(window.pocketInterrupt)window.pocketInterrupt(action);
+};
+for(const key of ['touchstart','touchmove','touchend','touchcancel','mousedown','mousemove','mouseup']) {
+ canvas.addEventListener(key,e=>{
+   stamp=e.timeStamp;
+   if(key==='touchstart'||key==='mousedown')window.pocketAborted=false;
+   if(key==='touchcancel') interrupt('cancel');
+ },{passive:true,capture:true});
+}
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('webglcontextlost',()=>fail('畫面暫時中斷，請重新載入。'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden) interrupt('hide');else resize()});
+window.addEventListener('pagehide',()=>interrupt('hide'));
+window.addEventListener('blur',()=>interrupt('hide'));
+let firstRoom=true;
+window.pocketBusy=on=>{
+ if(stopped)return;
+ $('first').hidden=!firstRoom;
+ $('busy').hidden=!on;
+ if(!on)firstRoom=false;
+};
+const engine=new Engine(config);
+let percent=0;
+engine.startGame({
+ onProgress(n,total){
+   if(!total)return;
+   percent=Math.min(100,Math.max(percent,Math.floor(n/total*100)));
+   $('meter').style.transform='scaleX('+Math.max(.02,percent/100)+')';
+   $('label').textContent=percent<100?'載入中　'+percent+'%':'正在準備場地…';
+ },
+ onExit(code){if(code)fail('遊戲已中斷，請重新載入。')}
+}).then(()=>{
+ if(stopped)return;
+ readyToRelay=true;
+ resize();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(stopped)return;
+   load.classList.add('ready');
+   setTimeout(()=>{if(!stopped)load.hidden=true},250);
+ }));
+}).catch(e=>fail('未能開場，請檢查連線或重新載入。',e));
+})();
+</script>
+</body>
+</html>
