@@ -181,7 +181,11 @@ class GodotProcessor extends AudioWorkletProcessor {
 				this.output.read(this.output_buffer);
 				GodotProcessor.write_output(output, this.output_buffer);
 				if (!this.threads) {
-					this.port.postMessage({ 'cmd': 'read', 'data': chunk });
+					this.eaten = (this.eaten || 0) + chunk;
+					if (this.eaten >= 1024) {
+						this.port.postMessage({ 'cmd': 'read', 'data': this.eaten });
+						this.eaten = 0;
+					}
 				}
 			} else {
 				// this.port.postMessage('Output buffer has not enough frames! Skipping output frame.'); // Uncomment this line to debug output buffer.

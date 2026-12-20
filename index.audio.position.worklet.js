@@ -29,6 +29,13 @@
 /**************************************************************************/
 
 class GodotPositionReportingProcessor extends AudioWorkletProcessor {
+	constructor() {
+		super();
+		this.whose = -1;
+		this.gone = 0;
+		this.rounds = 0;
+	}
+
 	static get parameterDescriptors() {
 		return [
 			{
@@ -52,8 +59,17 @@ class GodotPositionReportingProcessor extends AudioWorkletProcessor {
 		if (inputs.length > 0) {
 			const input = inputs[0];
 			if (input.length > 0) {
-				const size = input[0].length * parameters['scale'][0];
-				this.port.postMessage([parameters['id'][0], size]);
+				const id = parameters['id'][0];
+				if (id !== this.whose) {
+					this.whose = id;
+					this.gone = 0;
+				}
+				this.gone += input[0].length * parameters['scale'][0];
+				if (++this.rounds >= 16) {
+					this.port.postMessage([id, this.gone]);
+					this.gone = 0;
+					this.rounds = 0;
+				}
 			}
 		}
 		return true;

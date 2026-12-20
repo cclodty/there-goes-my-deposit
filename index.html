@@ -8,10 +8,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <title>爛咗我賠！ · There Goes My Deposit!</title>
-<meta name="description" content="15 秒內，打爛幾多錢？十四個場地，手機、電腦都玩得。">
+<meta name="description" content="15 秒內，打爛幾多錢？七個場地，手機、電腦都玩得。">
+<meta property="og:type" content="website">
 <meta property="og:title" content="爛咗我賠！ · There Goes My Deposit!">
 <meta property="og:description" content="15 秒內，打爛幾多錢？挑戰最高帳單，或者慢慢拆晒成間舖。">
-<meta property="og:image" content="https://cclodty.github.io/there-goes-my-deposit/cover.png">
+<meta property="og:url" content="https://cclodty.github.io/there-goes-my-deposit/">
+<meta property="og:image" content="https://cclodty.github.io/there-goes-my-deposit/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./index.icon.png">
 <link rel="apple-touch-icon" href="./index.apple-touch-icon.png">
 <style>
@@ -31,12 +36,14 @@ p {margin:12px 0 0;font-size:14px;line-height:1.6;letter-spacing:.04em;color:#db
 .track {height:7px;background:#386456;border-radius:2em;overflow:hidden}
 #meter {height:100%;background:#ffbd38;width:100%;transform:scaleX(.02);transform-origin:left;transition:transform .18s}
 [hidden] {display:none!important}
-#reload {color:#102e27;background:#ffc943;border:none;padding:13px 32px;border-radius:9px;font-weight:800;font-size:16px;cursor:pointer}
+#reload,#again {color:#102e27;background:#ffc943;border:none;padding:13px 32px;border-radius:9px;font-weight:800;font-size:16px;cursor:pointer}
 #busy {position:absolute;inset:0;display:grid;place-items:center;background:#061e1baa;z-index:2;touch-action:none}
 #busy article {width:min(85vw,326px);padding:23px 18px 20px;border-radius:17px;background:#0a322c;box-shadow:0 9px 44px #021e1b66;border:1px solid #b59455}
 #busy b {font-size:20px;letter-spacing:.08em}
 #busy i {display:block;height:100%;width:45%;background:#ffce4d;animation:cross 1.2s ease-in-out infinite alternate;will-change:transform}
 #busy .track {margin-top:17px;height:5px}
+#busy i.far {animation:none;width:100%;transform-origin:left;transform:scaleX(.02);transition:transform .18s}
+#again {margin-top:15px}
 #busy p {color:#dae9d4;font-size:14px}
 #busy small {color:#ffc345;display:block;margin-bottom:7px;letter-spacing:.1em;font-size:12px}
 @keyframes cross { from {transform:translateX(-20%)} to {transform:translateX(145%)} }
@@ -59,13 +66,18 @@ p {margin:12px 0 0;font-size:14px;line-height:1.6;letter-spacing:.04em;color:#db
 <div id="busy" role="status" hidden>
 <article>
 <small>爛咗我賠！</small>
-<b>佈置緊場地，請等等</b>
-<div class="track"><i></i></div>
+<b id="doing">佈置緊場地，請等等</b>
+<div class="track" id="run"><i></i></div>
 <p id="first">首次入場要耐少少<br>15 秒挑戰由第一次出手先開鐘</p>
+<button id="again" type="button" hidden>再試一次</button>
 </article>
 </div>
 </main>
+<script src="programs.js"></script>
+<script src="early.js"></script>
 <script src="index.js"></script>
+<script>window.pocketFiles={"1":["room01.c4480ff678.bin",4525780],"2":["room02.32eeffb2e8.bin",4299105],"3":["room03.45d6ba91e1.bin",2370139],"4":["room04.9a4fccc12c.bin",6295333],"5":["room05.c4c73de330.bin",9745948],"11":["room11.5a5c7a9b5b.bin",4272004],"15":["room15.408094dc84.bin",2112493]}</script>
+<script src="room.js"></script>
 <script>
 (() => {
 'use strict';
@@ -76,8 +88,6 @@ const preset=options.get('touch');
 // WebKit can keep rendering to the correct WebGL surface while showing an
 // empty layer after rotation. Keep Godot as the only input surface. The
 // second canvas is created on a size change, never on initial load.
-const applePort=/AppleWebKit/i.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\//i.test(navigator.userAgent);
-window.pocketCompatible=options.get('compat')==='1'||(options.get('compat')!=='0'&&applePort);
 let readyToRelay=false;
 let relay=null;
 function relayFrame(){
@@ -95,13 +105,20 @@ function attachRelay(){
  window.pocketPresent=relayFrame;
 }
 window.pocketControls = preset==='1'||(preset!=='0'&&(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0&&window.innerWidth<1100));
-const config={"args":[],"canvasResizePolicy":1,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7299748,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":1,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7386596,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;
 config.canvasResizePolicy=0;
 config.focusCanvas=true;
 config.args=[];
-const venue=Number(options.get('room'));
-if(Number.isInteger(venue)&&venue>=1&&venue<=14) config.args=['--','--venue='+venue];
+// Rooms are numbered 1 to 7. Links made before the renumbering used 11 and 15.
+const asked=Number(options.get('room'));
+const room=asked===11?6:asked===15?7:asked;
+if(Number.isInteger(room)&&room>=1&&room<=7){
+ config.args=['--','--room='+room];
+ // The room itself comes in beside the engine.
+ window.pocketRooms.want([1,2,3,4,5,11,15][room-1]);
+}
+if(config.args && config.args.length && options.get('mode')!=='free')config.args.push('--timed');
 if(options.get('mode')==='free') {
  if(!config.args.length) config.args.push('--');
  config.args.push('--free');
@@ -168,13 +185,22 @@ canvas.addEventListener('webglcontextlost',()=>fail('畫面暫時中斷，請重
 document.addEventListener('visibilitychange',()=>{if(document.hidden) interrupt('hide');else resize()});
 window.addEventListener('pagehide',()=>interrupt('hide'));
 window.addEventListener('blur',()=>interrupt('hide'));
+const welcome=document.getElementById('first');
+if(options.get('mode')==='free')welcome.innerHTML='首次入場要耐少少<br>自由破壞冇時限，慢慢揀件好嘢';
 let firstRoom=true;
-window.pocketBusy=on=>{
+const bar=$('run').firstElementChild;
+// far: how much of the room has arrived, 0 to 100. -1 = the download broke off.
+window.pocketBusy=(on,far)=>{
  if(stopped)return;
- $('first').hidden=!firstRoom;
+ const broken=far===-1,coming=far>=0;
+ $('first').hidden=!firstRoom||broken;
  $('busy').hidden=!on;
+ $('doing').textContent=broken?'未能下載場地，請檢查連線':coming?'運緊場地入嚟　'+far+'%':'佈置緊場地，請等等';
+ $('run').hidden=broken;$('again').hidden=!broken;
+ bar.classList.toggle('far',coming);bar.style.transform=coming?'scaleX('+Math.max(.02,far/100)+')':'';
  if(!on)firstRoom=false;
 };
+$('again').addEventListener('click',()=>window.pocketRooms.retry());
 const engine=new Engine(config);
 let percent=0;
 engine.startGame({
