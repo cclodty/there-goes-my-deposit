@@ -145,7 +145,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 		};
 		// Both payloads are same-origin gzip streams with a content-based filename.
 // Godot still sees its real decompressed byte counts and correct MIME types.
-const sources={"index.wasm":["index.wasm.ff9a6dd128.bin","application/wasm",32012415],"index.pck":["index.pck.9e0526c155.bin","application/octet-stream",7386596]};
+const sources={"index.wasm":["index.wasm.ff9a6dd128.bin","application/wasm",32012415],"index.pck":["index.pck.928bb15683.bin","application/octet-stream",7394576]};
 async function legacyGzip(body, expectedBytes) {
     // Older WebKit can stream fetch without providing DecompressionStream.
     // Load an inflater only on that path. Decode the fixed game files only.

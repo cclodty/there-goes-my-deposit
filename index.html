@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <title>爛咗我賠！ · There Goes My Deposit!</title>
-<meta name="description" content="15 秒內，打爛幾多錢？七個場地，手機、電腦都玩得。">
+<meta name="description" content="15 秒內，打爛幾多錢？七個場地，手機、電腦都玩得，回帶仲可以存做影片。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="爛咗我賠！ · There Goes My Deposit!">
-<meta property="og:description" content="15 秒內，打爛幾多錢？挑戰最高帳單，或者慢慢拆晒成間舖。">
+<meta property="og:description" content="15 秒內，打爛幾多錢？挑戰最高帳單，或者慢慢拆晒成間舖。回帶可以存做影片分享。">
 <meta property="og:url" content="https://cclodty.github.io/there-goes-my-deposit/">
 <meta property="og:image" content="https://cclodty.github.io/there-goes-my-deposit/cover.jpg">
 <meta property="og:image:width" content="1200">
@@ -46,6 +46,22 @@ p {margin:12px 0 0;font-size:14px;line-height:1.6;letter-spacing:.04em;color:#db
 #again {margin-top:15px}
 #busy p {color:#dae9d4;font-size:14px}
 #busy small {color:#ffc345;display:block;margin-bottom:7px;letter-spacing:.1em;font-size:12px}
+/* Recording the replay: the bar and the finished file. Neither is part of the video. */
+#reel-bar {position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:6px 7px 6px 14px;border-radius:2em;background:#0a322cf2;border:1px solid #b59455;box-shadow:0 5px 18px #021e1b55;font-size:14px;white-space:nowrap}
+#reel-bar b {width:10px;height:10px;border-radius:50%;background:#ff5a3c;animation:blink 1s steps(2) infinite}
+#reel-bar .track {width:76px;height:5px}
+#reel-run {height:100%;background:#ffce4d;width:100%;transform:scaleX(.02);transform-origin:left}
+#reel-bar button {border:none;border-radius:2em;padding:7px 14px;background:#386456;color:#fff4d3;font:inherit;font-weight:700;cursor:pointer}
+#reel {position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#061e1bcc;touch-action:none}
+#reel article {width:min(90vw,390px);max-height:94%;overflow:auto;padding:18px 16px 16px;border-radius:17px;background:#0a322c;border:1px solid #b59455;box-shadow:0 9px 44px #021e1b66}
+#reel small {color:#ffc345;display:block;letter-spacing:.1em;font-size:12px}
+#reel b {display:block;font-size:20px;letter-spacing:.08em;margin:4px 0 12px}
+#reel video {display:block;width:100%;max-height:52vh;border-radius:9px;background:#000;object-fit:contain}
+#reel p {font-size:13px;color:#cfe0d2}
+#reel .row {display:flex;gap:9px;margin-top:14px}
+#reel .row > * {flex:1;display:block;padding:12px 6px;border:none;border-radius:9px;font:inherit;font-weight:800;font-size:15px;text-align:center;text-decoration:none;cursor:pointer;background:#386456;color:#fff4d3}
+#reel .row .main {background:#ffc943;color:#102e27}
+@keyframes blink { to {visibility:hidden} }
 @keyframes cross { from {transform:translateX(-20%)} to {transform:translateX(145%)} }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -72,9 +88,20 @@ p {margin:12px 0 0;font-size:14px;line-height:1.6;letter-spacing:.04em;color:#db
 <button id="again" type="button" hidden>再試一次</button>
 </article>
 </div>
+<div id="reel-bar" role="status" hidden><b></b><span id="reel-time">準備錄影</span><div class="track"><div id="reel-run"></div></div><button id="reel-stop" type="button">取消</button></div>
+<div id="reel" role="dialog" aria-modal="true" aria-labelledby="reel-title" hidden>
+<article>
+<small>爛咗我賠！</small>
+<b id="reel-title">影片整好喇</b>
+<video id="reel-view" playsinline muted loop controls></video>
+<p id="reel-note"></p>
+<div class="row"><button id="reel-share" class="main" type="button" hidden>分享</button><a id="reel-save" class="main" hidden>下載</a><button id="reel-close" type="button">收起</button></div>
+</article>
+</div>
 </main>
 <script src="programs.js"></script>
 <script src="early.js"></script>
+<script src="reel.js"></script>
 <script src="index.js"></script>
 <script>window.pocketFiles={"1":["room01.c4480ff678.bin",4525780],"2":["room02.32eeffb2e8.bin",4299105],"3":["room03.45d6ba91e1.bin",2370139],"4":["room04.9a4fccc12c.bin",6295333],"5":["room05.c4c73de330.bin",9745948],"11":["room11.5a5c7a9b5b.bin",4272004],"15":["room15.408094dc84.bin",2112493]}</script>
 <script src="room.js"></script>
@@ -105,7 +132,7 @@ function attachRelay(){
  window.pocketPresent=relayFrame;
 }
 window.pocketControls = preset==='1'||(preset!=='0'&&(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0&&window.innerWidth<1100));
-const config={"args":[],"canvasResizePolicy":1,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7386596,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":1,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7394576,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;
 config.canvasResizePolicy=0;
 config.focusCanvas=true;
